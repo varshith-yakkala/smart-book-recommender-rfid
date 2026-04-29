@@ -1,68 +1,230 @@
-# 📚 Smart Book Recommendation System
+# 📚 Smart Book Recommendation System (RFID + AI)
 
-An AI-powered book recommender that uses **RFID scanning** (Arduino) to identify a scanned book and instantly suggest similar titles — displayed on an LCD screen.
+A hybrid AI-based book recommendation system that integrates **RFID hardware (Arduino)** with **Machine Learning (NLP + KNN)** to provide real-time, personalized book suggestions.
 
-## 🧠 Model Architecture
+---
 
-| Component | Details |
-|-----------|---------|
-| **NLP Engine** | TF-IDF on description + genre + author (cosine similarity) |
-| **KNN Engine** | One-hot genre (×2 weight) + author + normalised rating |
-| **Hybrid Scorer** | α·NLP + (1−α)·KNN, α = 0.7 |
-| **Scores normalised** | Min-max to [0,1] before thresholding |
+## 🚀 Overview
 
-## 🗂️ Files
+This project combines **hardware and artificial intelligence** to create an interactive recommendation system:
+
+* Scan a book using an **RFID tag**
+* System identifies the book
+* Generates **top 3 similar recommendations**
+* Displays results on a **16x2 LCD**
+
+The system uses a **hybrid model** combining:
+
+* NLP (TF-IDF + cosine similarity)
+* KNN (content-based filtering)
+
+---
+
+## 🧠 Features
+
+* 🔹 Hybrid recommendation (NLP + KNN)
+* 🔹 RFID-based input (real-world interaction)
+* 🔹 Author / Genre / Combined filters
+* 🔹 User history-based personalization
+* 🔹 Real-time LCD output
+* 🔹 Evaluation metrics:
+
+  * Accuracy
+  * Precision
+  * Recall
+  * F1 Score
+  * Confusion Matrix
+* 🔹 Ranking evaluation (Precision@K)
+
+---
+
+## ⚙️ System Architecture
 
 ```
-new/
-├── book_recommender.py       # Main backend (hybrid AI + evaluation)
-├── books_dataset.csv         # 190-book dataset with UIDs, genres, ratings
-├── evaluate_demo.py          # Standalone evaluation demo
-└── book_rfid_arduino/
-    └── book_rfid_arduino.ino # Arduino sketch (LCD + RFID reader)
+RFID Tag → Arduino → Serial Communication → Python AI Model → Recommendations → Arduino → LCD Display
 ```
 
-## 🚀 Getting Started
+---
 
-### Prerequisites
+## 🔌 Hardware Components
+
+* Arduino (Uno/Nano)
+* MFRC522 RFID Module
+* 16x2 LCD Display (Parallel)
+* Buzzer
+* Jumper wires
+
+---
+
+## 🔧 Hardware Wiring
+
+### RFID (MFRC522)
+
+| RFID Pin | Arduino Pin |
+|----------|-------------|
+| SDA (SS) | Pin 10 |
+| SCK      | Pin 13 |
+| MOSI     | Pin 11 |
+| MISO     | Pin 12 |
+| RST      | Pin 9  |
+| GND      | GND    |
+| 3.3V     | 3.3V (**Do NOT use 5V**) |
+
+### LCD (16x2)
+
+| LCD Pin | Arduino Pin |
+|---------|-------------|
+| RS      | Pin 2 |
+| EN      | Pin 3 |
+| D4      | Pin 4 |
+| D5      | Pin 5 |
+| D6      | Pin 6 |
+| D7      | Pin 7 |
+| VSS     | GND |
+| VDD     | 5V |
+| VO      | Potentiometer (contrast) |
+| RW      | GND |
+
+### Buzzer
+
+| Buzzer Pin | Arduino Pin |
+|------------|-------------|
+| +          | Pin 8 |
+| –          | GND   |
+
+---
+
+## 🗂️ Dataset
+
+The dataset (`books_dataset.csv`) contains:
+
+* Title
+* Author
+* Genre
+* Rating
+* Description
+* UID (mapped to RFID tags)
+
+---
+
+## 🧪 How It Works
+
+1. RFID tag is scanned
+2. Arduino reads UID and sends it to Python via Serial
+3. Python maps UID → book title
+4. Hybrid model computes similarity scores
+5. Top 3 recommendations generated
+6. Results sent back to Arduino
+7. Displayed on LCD
+
+---
+
+## 🖥️ Running the Project
+
+### 1. Install Dependencies
+
 ```bash
 pip install pandas numpy scikit-learn pyserial
 ```
 
-### Run (CLI mode — no Arduino needed)
+### 2. Run Without Hardware (Demo Mode)
+
+```bash
+python evaluate_demo.py
+```
+
+### 3. Run Main System (CLI)
+
 ```bash
 python book_recommender.py
 ```
-Type a book title at the prompt to get recommendations.
 
-### Run (Arduino RFID mode)
+### 4. Run With Arduino
+
 ```bash
 python book_recommender.py --arduino COM3
 ```
 
-## 📊 Evaluation Commands
+---
 
-Inside the CLI, type:
+## 📊 Evaluation
+
+### CLI Commands
 
 | Command | Description |
 |---------|-------------|
 | `eval`  | Classification metrics at threshold 0.25 |
 | `sweep` | Threshold sweep [0.15 → 0.30] — Precision/Recall tradeoff |
-| `rank`  | **Precision@3** — multi-signal ranking metric (genre + rating + author) |
+| `rank`  | Precision@3 — multi-signal ranking metric |
 
-### Evaluation Design
+### Classification Metrics
 
-- **Ground truth**: relevant = same genre **AND** rating ≥ 4.2
-- **Negative sampling**: 20 random non-recommended books per query (real TN/FP)
-- **Precision@K relevance**: ≥ 2 of 3 signals (genre match, rating ≥ 4.2, author match)
+* Ground truth: same genre **AND** rating ≥ 4.2
+* Negative sampling: 20 random non-recommended books per query
+* Threshold: 0.25 (normalised cosine similarity)
 
-## 🔌 Hardware
+### Ranking Metric (Precision@K)
 
-- Arduino Uno / Nano
-- RC522 RFID reader
-- 16×2 I2C LCD display
-- RFID cards/tags mapped to books via UID column in `books_dataset.csv`
+Relevance is scored using 3 signals (≥ 2 required to count as relevant):
 
-## 📄 License
+| Signal | Condition |
+|--------|-----------|
+| Genre match | Same genre as query |
+| Quality | Rating ≥ 4.2 |
+| Author match | Same author as query |
 
-MIT
+---
+
+## 📺 LCD Output Format
+
+Each recommendation: `Title|Author`
+
+Multiple recommendations:
+
+```
+Title1|Author1||Title2|Author2||Title3|Author3
+```
+
+* Line 1 → Title (max 16 chars)
+* Line 2 → Author (max 16 chars)
+
+---
+
+## 🧠 AI Concepts Used
+
+* K-Nearest Neighbors (KNN)
+* TF-IDF Vectorization
+* Cosine Similarity
+* Hybrid Recommendation System
+* User Preference Modeling
+* Negative Sampling for Evaluation
+
+---
+
+## ⚠️ Limitations
+
+* Limited NFC tags (demo uses few inputs)
+* KNN struggles with unseen categorical data
+* Basic personalization (single dominant preference)
+
+---
+
+## 🔮 Future Improvements
+
+* Multi-genre preference handling
+* Deep learning embeddings (BERT)
+* Mobile/web interface
+* Larger dataset integration
+
+---
+
+## 👨‍💻 Author
+
+**Yakkala Sri Varshith**
+B.Tech CSE (AI & ML)
+
+---
+
+## ⭐ Acknowledgment
+
+This project demonstrates the integration of **AI and embedded systems** for real-world applications in recommendation systems.
