@@ -11,17 +11,15 @@ An AI-powered book recommender that uses **RFID scanning** (Arduino) to identify
 | **Hybrid Scorer** | α·NLP + (1−α)·KNN, α = 0.7 |
 | **Scores normalised** | Min-max to [0,1] before thresholding |
 
-## 🗂️ Project Structure
+## 🗂️ Files
 
 ```
-project/
-├── new/
-│   ├── book_recommender.py   # Main backend (hybrid AI + evaluation)
-│   ├── books_dataset.csv     # 190-book dataset with UIDs, genres, ratings
-│   └── evaluate_demo.py      # Standalone evaluation demo
-├── book_ai.py                # Lightweight KNN-only version (Arduino loop)
-├── uid_mappings.json         # RFID UID → book title map
-└── sketch_apr22b/            # Arduino sketch (LCD + RFID reader)
+new/
+├── book_recommender.py       # Main backend (hybrid AI + evaluation)
+├── books_dataset.csv         # 190-book dataset with UIDs, genres, ratings
+├── evaluate_demo.py          # Standalone evaluation demo
+└── book_rfid_arduino/
+    └── book_rfid_arduino.ino # Arduino sketch (LCD + RFID reader)
 ```
 
 ## 🚀 Getting Started
@@ -33,7 +31,6 @@ pip install pandas numpy scikit-learn pyserial
 
 ### Run (CLI mode — no Arduino needed)
 ```bash
-cd new
 python book_recommender.py
 ```
 Type a book title at the prompt to get recommendations.
@@ -64,7 +61,7 @@ Inside the CLI, type:
 - Arduino Uno / Nano
 - RC522 RFID reader
 - 16×2 I2C LCD display
-- RFID cards/tags mapped to books via `uid_mappings.json`
+- RFID cards/tags mapped to books via UID column in `books_dataset.csv`
 
 ## 📄 License
 
